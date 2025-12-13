@@ -20,6 +20,9 @@ type Numeral interface {
 
 type ReadLineCallback func(line string, lineNumber int) error
 
+func MaybeUnused[T any](T) {
+}
+
 func Count[T comparable](arr []T, val T) int {
 	count := 0
 
