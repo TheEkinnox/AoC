@@ -28,12 +28,14 @@ fn parse_input(path: &str) -> Vec<i32> {
 
 fn part1(path: &str) {
     let parsed = parse_input(path);
-    println!("Result: {}", parsed.iter().sum::<i32>());
+    let result = parsed.iter().sum::<i32>();
+    println!("Result: {result}");
 }
 
 fn part2(path: &str) {
     let parsed = parse_input(path);
-    println!("Result: {}", parsed.iter().sum::<i32>());
+    let result = parsed.iter().sum::<i32>();
+    println!("Result: {result}");
 }
 
 fn main() {
