@@ -10,8 +10,12 @@ fn parse_input(path: &str) -> Vec<i32> {
     if let Ok(lines) = read_lines(path) {
         let mut line_number = 0;
         for line in lines {
-            let parse_result = line
-                .unwrap()
+            let line_str = line.unwrap();
+            if line_str.is_empty() {
+                continue;
+            }
+
+            let parse_result = line_str
                 .parse()
                 .expect(format!("[parseInput][line {}]", line_number).as_str());
             parsed.push(parse_result);
