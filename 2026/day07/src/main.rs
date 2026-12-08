@@ -3,12 +3,10 @@ use std::time::Instant;
 
 use utility::{fs::read_lines, solver};
 
-#[cfg(any(debug_assertions, test))]
+#[cfg(debug_assertions)]
 use {
-    itertools::Itertools, // for .unique() and .join()
-    std::fmt::Write as FmtWrite,
-    std::fs::File,
-    std::io::Write as IOWrite,
+    std::fs::File, //
+    std::io::Write,
 };
 
 type Point = (i32, i32);
@@ -133,32 +131,6 @@ fn build_system(instructions: &InstructionList) -> System {
     rows
 }
 
-#[cfg(any(debug_assertions, test))]
-fn to_string(system: &[Row]) -> String {
-    let ids: Vec<_> = system
-        .iter()
-        .flat_map(|e| e.equation.keys())
-        .unique()
-        .collect();
-
-    let mut str = String::new();
-    writeln!(str, "{},Pos", ids.iter().join(",")).unwrap();
-    for row in system.iter() {
-        writeln!(
-            str,
-            "{},({}; {})",
-            ids.iter()
-                .map(|id| row.equation.get(*id).unwrap_or(&0f64))
-                .join(","),
-            row.result[0],
-            row.result[1]
-        )
-        .unwrap();
-    }
-
-    str
-}
-
 fn part2(path: &str) {
     let instructions = parse_input(path);
     let system = build_system(&instructions);
@@ -167,7 +139,7 @@ fn part2(path: &str) {
     #[cfg(debug_assertions)]
     {
         let mut out = File::create("out.csv").unwrap();
-        writeln!(out, "//= START SYSTEM =\n{}", to_string(&system)).unwrap();
+        writeln!(out, "//= START SYSTEM =\n{}", solver::to_string(&system)).unwrap();
 
         writeln!(
             out,
@@ -175,6 +147,7 @@ fn part2(path: &str) {
             solved
                 .iter()
                 .map(|(id, [x, y])| format!("//{id}: ({x}, {y})"))
+                .collect::<Vec<_>>()
                 .join("\n")
         )
         .unwrap();
@@ -197,53 +170,5 @@ fn main() {
         let start = Instant::now();
         part2("./input.txt");
         println!("Elapsed time: {:.2?}", start.elapsed());
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test() {
-        // Known system from https://www.storyofmathematics.com/gauss-jordan-elimination/
-        let system: System = vec![
-            Row {
-                equation: HashMap::from([("x".to_string(), 1f64), ("y".to_string(), 2f64)]),
-                result: [4f64, 4f64],
-            },
-            Row {
-                equation: HashMap::from([("y".to_string(), -4f64)]),
-                result: [2f64, 2f64],
-            },
-        ];
-
-        println!("= START SYSTEM =\n{}", to_string(&system));
-
-        let solved = solver::gaussian_elimination(&system);
-        println!(
-            "\n= RESULTS =\n{}",
-            solved
-                .iter()
-                .map(|(id, [x, y])| format!("{id}: ({x}, {y})"))
-                .join("\n")
-        );
-
-        let expected = HashMap::from([("x", [5f64, 5f64]), ("y", [-0.5f64, -0.5f64])]);
-        println!(
-            "\n= EXPECTED RESULTS =\n{}",
-            expected
-                .iter()
-                .map(|(id, [x, y])| format!("{id}: ({x}, {y})"))
-                .join("\n")
-        );
-
-        for (id, val) in solved.iter() {
-            assert_eq!(&expected[id.as_str()], val);
-        }
-
-        for (id, val) in expected.iter() {
-            assert_eq!(&solved[*id], val);
-        }
     }
 }

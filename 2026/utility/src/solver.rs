@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::fmt::Write;
 
 type Solution<const OUT_SZ: usize> = [f64; OUT_SZ];
 
@@ -9,8 +10,40 @@ pub struct Row<const OUT_SZ: usize> {
 }
 
 type Matrix = Vec<Vec<f64>>;
+type System<const OUT_SZ: usize> = [Row<OUT_SZ>];
 
-fn build_matrix<const OUT_SZ: usize>(system: &[Row<OUT_SZ>], ids: &[String]) -> Matrix {
+pub fn to_string<const OUT_SZ: usize>(system: &System<OUT_SZ>) -> String {
+    let ids: Vec<_> = get_ids(system);
+
+    let mut str = String::new();
+    write!(str, "{}; Pos", ids.join("; ")).unwrap();
+    for row in system.iter() {
+        write!(
+            str,
+            "\n{}; ({})",
+            ids.iter()
+                .map(|id| row.equation.get(id).unwrap_or(&0f64).to_string())
+                .collect::<Vec<_>>()
+                .join("; "),
+            row.result.map(|result| result.to_string()).join(", ")
+        )
+        .unwrap();
+    }
+
+    str
+}
+
+fn get_ids<const OUT_SZ: usize>(system: &System<OUT_SZ>) -> Vec<String> {
+    let mut seen = HashSet::new();
+    system
+        .iter()
+        .flat_map(|row| row.equation.keys())
+        .filter(|id| seen.insert((*id).clone()))
+        .cloned()
+        .collect()
+}
+
+fn build_matrix<const OUT_SZ: usize>(system: &System<OUT_SZ>, ids: &[String]) -> Matrix {
     let row_count = system.len();
     let col_count = ids.len();
 
@@ -112,23 +145,66 @@ fn solve_matrix<const OUT_SZ: usize>(matrix: &mut Matrix) -> Vec<Solution<OUT_SZ
     solutions
 }
 
-pub fn gaussian_elimination<const OUT_SZ: usize>(system: &[Row<OUT_SZ>]) -> HashMap<String, Solution<OUT_SZ>> {
+pub fn gaussian_elimination<const OUT_SZ: usize>(
+    system: &System<OUT_SZ>,
+) -> HashMap<String, Solution<OUT_SZ>> {
     if system.is_empty() {
         return HashMap::new();
     }
 
-    let mut seen = HashSet::new();
-    let ids: Vec<String> = system
-        .iter()
-        .flat_map(|row| row.equation.keys())
-        .filter(|id| seen.insert((*id).clone()))
-        .cloned()
-        .collect();
-
+    let ids: Vec<String> = get_ids(system);
     let mut matrix = build_matrix(system, &ids);
     let solutions = solve_matrix(&mut matrix);
 
-    ids.into_iter()
-        .zip(solutions)
-        .collect()
+    ids.into_iter().zip(solutions).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test() {
+        // Known system from https://www.storyofmathematics.com/gauss-jordan-elimination/
+        let system: Vec<Row<1>> = vec![
+            Row {
+                equation: HashMap::from([("x".to_string(), 1f64), ("y".to_string(), 2f64)]),
+                result: [4f64],
+            },
+            Row {
+                equation: HashMap::from([("y".to_string(), -4f64)]),
+                result: [2f64],
+            },
+        ];
+
+        println!("= START SYSTEM =\n{}", to_string(&system));
+
+        let solved = gaussian_elimination(&system);
+        println!(
+            "\n= RESULTS =\n{}",
+            solved
+                .iter()
+                .map(|(id, [val])| format!("{id}: {val}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+
+        let expected = HashMap::from([("x", [5f64]), ("y", [-0.5f64])]);
+        println!(
+            "\n= EXPECTED RESULTS =\n{}",
+            expected
+                .iter()
+                .map(|(id, [val])| format!("{id}: {val}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+
+        for (id, val) in solved.iter() {
+            assert_eq!(&expected[id.as_str()], val);
+        }
+
+        for (id, val) in expected.iter() {
+            assert_eq!(&solved[*id], val);
+        }
+    }
 }
